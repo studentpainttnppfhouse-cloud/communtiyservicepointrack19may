@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Color Cup Scoreboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: #fff;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #ffd700, #ff4444, #4488ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    text-align: center;
+    color: #aaa;
+    margin-bottom: 25px;
+    font-size: 0.95rem;
+  }
+
+  .overall {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 30px;
+  }
+  .overall h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+  }
+  .rank-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+  }
+  .rank-card {
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .rank-card.gold { box-shadow: 0 0 30px rgba(255,215,0,0.5); transform: scale(1.05); }
+  .rank-card.silver { box-shadow: 0 0 15px rgba(192,192,192,0.3); }
+  .rank-card.bronze { box-shadow: 0 0 10px rgba(205,127,50,0.3); }
+  .rank-medal { font-size: 2rem; margin-bottom: 8px; }
+  .rank-team-name { font-size: 1.4rem; font-weight: bold; margin-bottom: 8px; }
+  .rank-total { font-size: 2.8rem; font-weight: bold; margin-bottom: 10px; }
+  .rank-breakdown { font-size: 0.85rem; opacity: 0.9; line-height: 1.6; }
+
+  .yellow-bg { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #1a1a2e; }
+  .red-bg { background: linear-gradient(135deg, #ff4444, #cc0000); color: #fff; }
+  .blue-bg { background: linear-gradient(135deg, #4488ff, #1144cc); color: #fff; }
+
+  .sections {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+  }
+  @media (max-width: 900px) {
+    .sections { grid-template-columns: 1fr; }
+    .rank-grid { grid-template-columns: 1fr; }
+  }
+  .section {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .section h2 {
+    text-align: center;
+    margin-bottom: 5px;
+    font-size: 1.4rem;
+  }
+  .section-sub {
+    text-align: center;
+    color: #aaa;
+    font-size: 0.85rem;
+    margin-bottom: 15px;
+  }
+  .section-totals {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .section-total {
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .section-total .lbl { font-size: 0.75rem; font-weight: bold; opacity: 0.85; }
+  .section-total .val { font-size: 1.6rem; font-weight: bold; }
+
+  .game-list {
+    max-height: 520px;
+    overflow-y: auto;
+    margin-bottom: 15px;
+  }
+  .game {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-left: 4px solid #555;
+  }
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .game-name {
+    font-weight: bold;
+    font-size: 0.95rem;
+    flex: 1;
+    margin-right: 8px;
+  }
+  .delete-btn {
+    background: rgba(255,68,68,0.2);
+    border: 1px solid rgba(255,68,68,0.4);
+    color: #ff6666;
+    padding: 3px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.75rem;
+  }
+  .delete-btn:hover { background: rgba(255,68,68,0.4); }
+
+  .score-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .color-block {
+    border-radius: 6px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .color-label {
+    font-size: 0.72rem;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .color-current {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .points-row {
+    display: flex;
+    gap: 3px;
+    justify-content: center;
+    margin-bottom: 3px;
+  }
+  .pt-btn {
+    border: none;
+    border-radius: 4px;
+    padding: 5px 7px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.78rem;
+    background: rgba(255,255,255,0.9);
+    color: #222;
+    transition: transform 0.1s;
+    min-width: 30px;
+  }
+  .pt-btn:hover { transform: scale(1.15); background: #fff; }
+  .pt-btn:active { transform: scale(0.95); }
+  .pt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .undo-btn {
+    border: none;
+    border-radius: 4px;
+    padding: 3px 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.7rem;
+    background: rgba(0,0,0,0.3);
+    color: #fff;
+    width: 100%;
+  }
+  .undo-btn:hover { background: rgba(0,0,0,0.5); }
+
+  .add-form {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 12px;
+    border: 1px dashed rgba(255,255,255,0.2);
+  }
+  .add-form input {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 8px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+  }
+  .add-form input::placeholder { color: #888; }
+  .add-btn {
+    width: 100%;
+    background: linear-gradient(90deg, #4488ff, #44ddff);
+    border: none;
+    color: #fff;
+    padding: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.9rem;
+  }
+  .add-btn:hover { opacity: 0.9; }
+  .reset-btn {
+    background: rgba(255,68,68,0.2);
+    border: 1px solid rgba(255,68,68,0.4);
+    color: #ff6666;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    margin-top: 10px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .reset-btn:hover { background: rgba(255,68,68,0.4); }
+  .sync-status {
+    text-align: center;
+    font-size: 0.8rem;
+    color: #888;
+    margin-top: 15px;
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.2);
+  }
+  .sync-status.connected { color: #4ade80; }
+  .sync-status.error { color: #ff6666; background: rgba(255,68,68,0.1); }
+  .sync-status.setup { color: #fbbf24; background: rgba(251,191,36,0.1); }
+  .pop { animation: pop 0.4s ease; }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+
+  .setup-banner {
+    background: rgba(251,191,36,0.15);
+    border: 2px solid rgba(251,191,36,0.4);
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .setup-banner h3 { margin-bottom: 8px; color: #fbbf24; }
+  .setup-banner code {
+    background: rgba(0,0,0,0.4);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+  <h1>🏆 Color Cup Scoreboard 🏆</h1>
+  <p class="subtitle">Yellow vs Red vs Blue • Live sync across all devices via Firebase</p>
+
+  <div id="setupBanner" class="setup-banner" style="display:none;">
+    <h3>⚠️ Firebase not configured yet</h3>
+    Open this HTML file in a text editor and replace the <code>firebaseConfig</code> values near the bottom of the script with your own from the Firebase Console. Until then, the scoreboard runs in offline mode (data won't sync between devices).
+  </div>
+
+  <div class="overall">
+    <h2>📊 Overall Ranking (Both Sections Combined)</h2>
+    <div class="rank-grid" id="rankGrid"></div>
+  </div>
+
+  <div class="sections">
+    <div class="section">
+      <h2>P.1 – P.3</h2>
+      <p class="section-sub">Grade 1 to Grade 3</p>
+      <div class="section-totals" id="totals-p1p3"></div>
+      <div class="game-list" id="games-p1p3"></div>
+      <div class="add-form">
+        <input type="text" id="newGameName-p1p3" placeholder="New game name (e.g. Tag Race)" maxlength="40"/>
+        <button class="add-btn" onclick="addGame('p1p3')">+ Add Game</button>
+      </div>
+      <button class="reset-btn" onclick="resetSection('p1p3')">Reset P.1–P.3 Scores</button>
+    </div>
+
+    <div class="section">
+      <h2>P.4 – P.6</h2>
+      <p class="section-sub">Grade 4 to Grade 6</p>
+      <div class="section-totals" id="totals-p4p6"></div>
+      <div class="game-list" id="games-p4p6"></div>
+      <div class="add-form">
+        <input type="text" id="newGameName-p4p6" placeholder="New game name (e.g. Relay)" maxlength="40"/>
+        <button class="add-btn" onclick="addGame('p4p6')">+ Add Game</button>
+      </div>
+      <button class="reset-btn" onclick="resetSection('p4p6')">Reset P.4–P.6 Scores</button>
+    </div>
+  </div>
+
+  <p class="sync-status setup" id="syncStatus">⏳ Connecting to Firebase...</p>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, onSnapshot, getDoc
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ============================================================
+  // STEP 4: PASTE YOUR FIREBASE CONFIG HERE
+  // Get this from Firebase Console → Project Settings → Your apps
+  // ============================================================
+ // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyAJTOUETpJLuFDMmJ9Uz5kzfLp2PyEbRnY",
+  authDomain: "color-cup-scoreboard.firebaseapp.com",
+  projectId: "color-cup-scoreboard",
+  storageBucket: "color-cup-scoreboard.firebasestorage.app",
+  messagingSenderId: "292766205082",
+  appId: "1:292766205082:web:54cdcd5ecf20e195538b23"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+  // ============================================================
+
+  const COLORS = ['yellow', 'red', 'blue'];
+  const COLOR_NAMES = { yellow: 'Yellow', red: 'Red', blue: 'Blue' };
+
+  const DEFAULT_GAMES = {
+    p1p3: [
+      { id: 'g1', name: 'Red Light Green Light', scores: { yellow: 0, red: 0, blue: 0 } },
+      { id: 'g2', name: 'Simon Says', scores: { yellow: 0, red: 0, blue: 0 } },
+      { id: 'g3', name: 'Whisper Train', scores: { yellow: 0, red: 0, blue: 0 } }
+    ],
+    p4p6: [
+      { id: 'g4', name: 'Left-Right-In-Out', scores: { yellow: 0, red: 0, blue: 0 } },
+      { id: 'g5', name: 'Floor is Lava', scores: { yellow: 0, red: 0, blue: 0 } },
+      { id: 'g6', name: 'Chayen (Tug of War)', scores: { yellow: 0, red: 0, blue: 0 } },
+      { id: 'g7', name: 'Pass or Blast', scores: { yellow: 0, red: 0, blue: 0 } },
+      { id: 'g8', name: 'Octopus Maze & Body Twisted', scores: { yellow: 0, red: 0, blue: 0 } }
+    ]
+  };
+
+  let state = { p1p3: [...DEFAULT_GAMES.p1p3], p4p6: [...DEFAULT_GAMES.p4p6] };
+  let justChanged = null;
+  let db = null;
+  let isFirebaseConfigured = false;
+  let isOnlineMode = false;
+
+  // ---- Firebase init ----
+  function checkFirebaseConfig() {
+    return firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+  }
+
+  async function initFirebase() {
+    if (!checkFirebaseConfig()) {
+      document.getElementById('setupBanner').style.display = 'block';
+      setStatus('⚠️ Offline mode — Firebase not configured. See banner above.', 'setup');
+      loadLocalState();
+      render();
+      return;
+    }
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      isFirebaseConfigured = true;
+      await loadFromFirestore();
+      subscribeToFirestore();
+      isOnlineMode = true;
+      setStatus('✅ Connected — live syncing across all devices', 'connected');
+    } catch (e) {
+      console.error('Firebase init failed:', e);
+      setStatus('⚠️ Firebase error: ' + e.message + ' — running offline', 'error');
+      loadLocalState();
+      render();
+    }
+  }
+
+  async function loadFromFirestore() {
+    for (const section of ['p1p3', 'p4p6']) {
+      const ref = doc(db, 'scoreboard', section);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        state[section] = snap.data().games || DEFAULT_GAMES[section];
+      } else {
+        // First time — seed defaults
+        state[section] = DEFAULT_GAMES[section];
+        await setDoc(ref, { games: state[section] });
+      }
+    }
+    render();
+  }
+
+  function subscribeToFirestore() {
+    for (const section of ['p1p3', 'p4p6']) {
+      const ref = doc(db, 'scoreboard', section);
+      onSnapshot(ref, (snap) => {
+        if (snap.exists()) {
+          state[section] = snap.data().games || [];
+          render();
+        }
+      }, (err) => {
+        console.error('Snapshot error:', err);
+        setStatus('⚠️ Sync error: ' + err.message, 'error');
+      });
+    }
+  }
+
+  async function saveSection(section) {
+    if (isOnlineMode && db) {
+      try {
+        const ref = doc(db, 'scoreboard', section);
+        await setDoc(ref, { games: state[section] });
+        setStatus('✅ Saved to Firebase — synced to all devices', 'connected');
+      } catch (e) {
+        setStatus('⚠️ Save failed: ' + e.message, 'error');
+      }
+    } else {
+      saveLocalState();
+      setStatus('💾 Saved locally (offline mode — won\'t sync across devices)', 'setup');
+    }
+  }
+
+  // ---- Local fallback ----
+  function saveLocalState() {
+    try {
+      localStorage.setItem('cc-p1p3', JSON.stringify(state.p1p3));
+      localStorage.setItem('cc-p4p6', JSON.stringify(state.p4p6));
+    } catch {}
+  }
+  function loadLocalState() {
+    try {
+      const a = localStorage.getItem('cc-p1p3');
+      const b = localStorage.getItem('cc-p4p6');
+      if (a) state.p1p3 = JSON.parse(a);
+      if (b) state.p4p6 = JSON.parse(b);
+    } catch {}
+  }
+
+  // ---- UI helpers ----
+  function setStatus(msg, cls) {
+    const el = document.getElementById('syncStatus');
+    el.textContent = msg;
+    el.className = 'sync-status' + (cls ? ' ' + cls : '');
+  }
+
+  function sectionTotal(section, color) {
+    return state[section].reduce((s, g) => s + (g.scores[color] || 0), 0);
+  }
+  function overallTotal(color) {
+    return sectionTotal('p1p3', color) + sectionTotal('p4p6', color);
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function render() {
+    renderOverall();
+    renderSection('p1p3');
+    renderSection('p4p6');
+  }
+
+  function renderOverall() {
+    const totals = COLORS.map(c => ({
+      color: c,
+      total: overallTotal(c),
+      p1p3: sectionTotal('p1p3', c),
+      p4p6: sectionTotal('p4p6', c)
+    }));
+    totals.sort((a, b) => b.total - a.total);
+
+    const medals = ['🥇', '🥈', '🥉'];
+    const tiers = ['gold', 'silver', 'bronze'];
+
+    const grid = document.getElementById('rankGrid');
+    grid.innerHTML = totals.map((t, i) => `
+      <div class="rank-card ${t.color}-bg ${tiers[i]}">
+        <div class="rank-medal">${medals[i]}</div>
+        <div class="rank-team-name">${COLOR_NAMES[t.color]} Team</div>
+        <div class="rank-total">${t.total}</div>
+        <div class="rank-breakdown">
+          <div><strong>P.1–P.3:</strong> ${t.p1p3} pts</div>
+          <div><strong>P.4–P.6:</strong> ${t.p4p6} pts</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderSection(section) {
+    const totalsEl = document.getElementById('totals-' + section);
+    totalsEl.innerHTML = COLORS.map(c => `
+      <div class="section-total ${c}-bg">
+        <div class="lbl">${COLOR_NAMES[c]}</div>
+        <div class="val">${sectionTotal(section, c)}</div>
+      </div>
+    `).join('');
+
+    const list = document.getElementById('games-' + section);
+    list.innerHTML = state[section].map(g => `
+      <div class="game">
+        <div class="game-header">
+          <div class="game-name">${escapeHtml(g.name)}</div>
+          <button class="delete-btn" data-action="delete" data-section="${section}" data-game="${g.id}">✕</button>
+        </div>
+        <div class="score-buttons">
+          ${COLORS.map(c => {
+            const isJust = justChanged &&
+              justChanged.section === section &&
+              justChanged.gameId === g.id &&
+              justChanged.color === c;
+            return `
+              <div class="color-block ${c}-bg">
+                <div class="color-label">${COLOR_NAMES[c]}</div>
+                <div class="color-current ${isJust ? 'pop' : ''}">${g.scores[c]}</div>
+                <div class="points-row">
+                  <button class="pt-btn" data-action="add" data-section="${section}" data-game="${g.id}" data-color="${c}" data-delta="1">+1</button>
+                  <button class="pt-btn" data-action="add" data-section="${section}" data-game="${g.id}" data-color="${c}" data-delta="2">+2</button>
+                  <button class="pt-btn" data-action="add" data-section="${section}" data-game="${g.id}" data-color="${c}" data-delta="3">+3</button>
+                </div>
+                <button class="undo-btn" data-action="add" data-section="${section}" data-game="${g.id}" data-color="${c}" data-delta="-1">−1</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function addPoints(section, gameId, color, delta) {
+    const g = state[section].find(x => x.id === gameId);
+    if (!g) return;
+    g.scores[color] = Math.max(0, (g.scores[color] || 0) + delta);
+    justChanged = { section, gameId, color };
+    render();
+    setTimeout(() => { justChanged = null; }, 400);
+    await saveSection(section);
+  }
+
+  async function addGame(section) {
+    const input = document.getElementById('newGameName-' + section);
+    const name = input.value.trim();
+    if (!name) { alert('Please enter a game name'); return; }
+    const id = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    state[section].push({ id, name, scores: { yellow: 0, red: 0, blue: 0 } });
+    input.value = '';
+    render();
+    await saveSection(section);
+  }
+
+  async function deleteGame(section, gameId) {
+    if (!confirm('Delete this game?')) return;
+    state[section] = state[section].filter(g => g.id !== gameId);
+    render();
+    await saveSection(section);
+  }
+
+  async function resetSection(section) {
+    if (!confirm('Reset all scores in this section to 0?')) return;
+    state[section].forEach(g => { g.scores = { yellow: 0, red: 0, blue: 0 }; });
+    render();
+    await saveSection(section);
+  }
+
+  // Event delegation for dynamically rendered buttons
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'add') {
+      addPoints(btn.dataset.section, btn.dataset.game, btn.dataset.color, parseInt(btn.dataset.delta));
+    } else if (action === 'delete') {
+      deleteGame(btn.dataset.section, btn.dataset.game);
+    }
+  });
+
+  // Expose for inline onclick handlers
+  window.addGame = addGame;
+  window.resetSection = resetSection;
+
+  // Start
+  initFirebase();
+</script>
+</body>
+</html>
